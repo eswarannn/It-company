@@ -1,0 +1,14 @@
+{
+  "name": "eswaran-site-backend",
+  "version": "1.0.0",
+  "description": "Backend for the Eswaran website contact form",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.1",
+    "express": "^4.19.2"
+  }
+}

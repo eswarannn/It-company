@@ -13,6 +13,31 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <div class="intro-scene" id="introScene" aria-hidden="false">
+      <canvas class="intro-canvas" id="introCanvas"></canvas>
+      <div class="intro-overlay"></div>
+      <div class="intro-terminal" aria-live="polite">
+        <div class="intro-terminal-line">Initializing System...</div>
+        <div class="intro-terminal-line">Loading AI Core...</div>
+        <div class="intro-terminal-line">Connecting Secure Network...</div>
+        <div class="intro-terminal-line">Access Granted</div>
+      </div>
+      <div class="intro-logo-text" aria-hidden="true">
+        <span>ESWARAN</span>
+        <span>PRIVATE LIMITED</span>
+      </div>
+      <button class="intro-skip" id="introSkip" type="button">Skip Intro</button>
+    </div>
+
+    <div class="scroll-progress-bar" id="scrollProgressBar" aria-hidden="true">
+      <span class="scroll-progress-fill" id="scrollProgressFill"></span>
+      <span class="scroll-progress-shine"></span>
+    </div>
+
+    <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+    <div class="cursor-image" id="cursorImage" aria-hidden="true">
+      <div class="cursor-dot"></div>
+    </div>
     <div class="preloader" id="preloader">
       <div class="loader-ring"></div>
       <span>Loading Eswaran pvt ltd</span>
@@ -454,6 +479,7 @@
       </footer>
     </div>
 
+    <script type="module" src="intro.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

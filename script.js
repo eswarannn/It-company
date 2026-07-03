@@ -1,5 +1,180 @@
 ﻿document.addEventListener('DOMContentLoaded', function () {
+  const cursorGlow = document.getElementById('cursorGlow');
+  const progressBar = document.getElementById('scrollProgressBar');
+  const progressFill = document.getElementById('scrollProgressFill');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Lightweight scroll progress indicator that updates smoothly with requestAnimationFrame.
+  let frameId = null;
+  let targetProgress = 0;
+  let currentProgress = 0;
+
+  const updateScrollProgress = () => {
+    if (!progressBar || !progressFill) {
+      return;
+    }
+
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const nextProgress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+
+    targetProgress = nextProgress;
+    progressBar.classList.toggle('is-visible', targetProgress > 0.001);
+
+    if (reduceMotion) {
+      currentProgress = targetProgress;
+      progressFill.style.transform = `scaleX(${currentProgress})`;
+      return;
+    }
+
+    currentProgress += (targetProgress - currentProgress) * 0.16;
+    progressFill.style.transform = `scaleX(${currentProgress})`;
+
+    if (Math.abs(targetProgress - currentProgress) > 0.001) {
+      frameId = requestAnimationFrame(updateScrollProgress);
+    } else {
+      frameId = null;
+    }
+  };
+
+  const scheduleScrollProgress = () => {
+    if (!frameId) {
+      frameId = requestAnimationFrame(updateScrollProgress);
+    }
+  };
+
+  window.addEventListener('scroll', scheduleScrollProgress, { passive: true });
+  window.addEventListener('resize', scheduleScrollProgress);
+  scheduleScrollProgress();
+  const cursorImage = document.getElementById('cursorImage');
   const preloader = document.getElementById('preloader');
+
+  // Global cursor-tracking animation for buttons only
+  const selectAllButtons = () => {
+    const buttons = document.querySelectorAll('button, a[class*="btn"]');
+    return buttons;
+  };
+
+  const initializeButtonInteraction = () => {
+    const buttons = selectAllButtons();
+
+    buttons.forEach((btn) => {
+      let light = btn.querySelector('.interactive-light');
+      if (!light) {
+        light = document.createElement('div');
+        light.className = 'interactive-light';
+        btn.appendChild(light);
+      }
+
+      let isHovering = false;
+      let mouseX = 0;
+      let mouseY = 0;
+      let animationFrameId;
+
+      const updateLightPosition = () => {
+        if (isHovering && light) {
+          light.style.left = `${mouseX}px`;
+          light.style.top = `${mouseY}px`;
+        }
+        if (isHovering) {
+          animationFrameId = requestAnimationFrame(updateLightPosition);
+        }
+      };
+
+      btn.addEventListener('mouseenter', () => {
+        isHovering = true;
+        if (light) light.style.opacity = '1';
+        updateLightPosition();
+      });
+
+      btn.addEventListener('mousemove', (e) => {
+        const rect = btn.getBoundingClientRect();
+        mouseX = e.clientX - rect.left;
+        mouseY = e.clientY - rect.top;
+
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        const rotateX = ((mouseY - centerY) / centerY) * 6;
+        const rotateY = ((mouseX - centerX) / centerX) * -6;
+
+        btn.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(10px)`;
+      });
+
+      btn.addEventListener('mouseleave', () => {
+        isHovering = false;
+        if (light) light.style.opacity = '0';
+        btn.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
+        cancelAnimationFrame(animationFrameId);
+      });
+    });
+  };
+
+  initializeButtonInteraction();
+
+
+  let targetX = window.innerWidth / 2;
+  let targetY = window.innerHeight / 2;
+  let currentX = targetX;
+  let currentY = targetY;
+
+  const animateCursor = () => {
+    currentX += (targetX - currentX) * 0.16;
+    currentY += (targetY - currentY) * 0.16;
+
+    if (cursorGlow) {
+      cursorGlow.style.left = `${currentX}px`;
+      cursorGlow.style.top = `${currentY}px`;
+    }
+
+    if (cursorImage) {
+      cursorImage.style.left = `${currentX}px`;
+      cursorImage.style.top = `${currentY}px`;
+    }
+
+    requestAnimationFrame(animateCursor);
+  };
+
+  window.addEventListener('mousemove', (event) => {
+    targetX = event.clientX;
+    targetY = event.clientY;
+    if (cursorGlow) {
+      cursorGlow.classList.add('is-visible');
+    }
+    if (cursorImage) {
+      cursorImage.classList.add('is-visible');
+    }
+  });
+
+  window.addEventListener('mouseleave', () => {
+    if (cursorGlow) {
+      cursorGlow.classList.remove('is-visible');
+    }
+    if (cursorImage) {
+      cursorImage.classList.remove('is-visible');
+    }
+  });
+
+  window.addEventListener('mousedown', () => {
+    if (cursorImage) {
+      cursorImage.classList.add('is-clicked');
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (cursorImage) {
+      cursorImage.classList.remove('is-clicked');
+    }
+  });
+
+  window.addEventListener('click', () => {
+    if (cursorImage) {
+      cursorImage.classList.add('is-clicked');
+      setTimeout(() => {
+        cursorImage.classList.remove('is-clicked');
+      }, 140);
+    }
+  });
+
+  animateCursor();
   setTimeout(() => {
     if (preloader) {
       preloader.style.opacity = '0';
@@ -150,16 +325,50 @@
 
   const form = document.getElementById('contactForm');
   if (form) {
-    form.addEventListener('submit', function (event) {
+    form.addEventListener('submit', async function (event) {
       event.preventDefault();
+
       const button = form.querySelector('button[type="submit"]');
+      const formData = new FormData(form);
+      const payload = Object.fromEntries(formData.entries());
+
       if (button) {
-        button.textContent = 'Message Sent';
+        button.disabled = true;
+        button.textContent = 'Sending...';
       }
-      form.reset();
-      setTimeout(() => {
-        if (button) button.textContent = 'Submit Message';
-      }, 2000);
+
+      try {
+        const response = await fetch('/api/contact', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || 'Submission failed.');
+        }
+
+        if (button) {
+          button.textContent = 'Message Sent';
+        }
+        form.reset();
+      } catch (error) {
+        if (button) {
+          button.textContent = 'Try Again';
+        }
+        console.error('Contact form submission failed:', error);
+      } finally {
+        setTimeout(() => {
+          if (button) {
+            button.disabled = false;
+            button.textContent = 'Submit Message';
+          }
+        }, 2000);
+      }
     });
   }
 });
